@@ -4,6 +4,10 @@ PYTHON ?= python
 UV ?= uv
 CONDA ?= conda
 
+# Resolve the same interpreter used by doctor; never let uv rediscover a
+# Windows Store execution alias from the PATH. Forward slashes work on Windows.
+PYTHON_EXE = $(shell $(PYTHON) -c "import sys; print(sys.executable.replace(chr(92), '/'))")
+
 .PHONY: help doctor env-create requirements sync lock-check lint test check run
 
 help:
@@ -33,9 +37,9 @@ requirements: lock-check
 	$(UV) export --locked --no-default-groups --group dev --no-emit-project --format requirements.txt --output-file requirements-dev.txt
 
 sync: doctor requirements
-	$(UV) pip install --python "$(PYTHON)" --require-hashes -r requirements-dev.txt
-	$(UV) pip install --python "$(PYTHON)" --no-deps -e .
-	$(UV) pip check --python "$(PYTHON)"
+	$(UV) pip install --python "$(PYTHON_EXE)" --require-hashes -r requirements-dev.txt
+	$(UV) pip install --python "$(PYTHON_EXE)" --no-deps -e .
+	$(UV) pip check --python "$(PYTHON_EXE)"
 
 lint: doctor
 	$(PYTHON) -m ruff check src/
