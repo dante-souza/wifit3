@@ -9,7 +9,7 @@ O Wifit3 é a ferramenta de auditoria wireless autorizada. A análise de intensi
 - `feature/*`: alterações isoladas.
 - `pyproject.toml`: declaração original de dependências e metadados.
 - `uv.lock`: resolução original e fonte de versões travadas.
-- `environment.yml`: ambiente Conda dedicado; Python 3.13 é a referência para novos ambientes, não uma exigência de migração dos existentes.
+- `environment.yml`: ambiente Conda dedicado; Python 3.15.2 é a referência do Tlalli para novos ambientes. Não fazer downgrade do ambiente existente; o requisito de distribuição upstream continua inalterado.
 - `requirements.txt` e `requirements-dev.txt`: exports gerados por `make requirements` a partir do lock; revisar e versionar após a primeira geração. Não editar manualmente.
 - `Makefile`: comandos de desenvolvimento.
 
@@ -32,7 +32,7 @@ make sync
 make check
 ```
 
-O Makefile utiliza o interpretador do Conda ativo e `uv pip install --python "<caminho-absoluto-do-python-ativo>"`, em vez de `uv sync` sobre o prefixo Conda. O caminho é obtido via `sys.executable`, evitando que o uv selecione o alias da Microsoft Store no Windows. Isso evita criar uma segunda .venv e evita a remoção automática dos pacotes Conda por uma sincronização exata. As dependências de runtime e desenvolvimento são exportadas com hashes; o projeto local é instalado em modo editável separadamente (o backend de build original continua sendo Hatchling). Dependências de build isoladas podem ser resolvidas separadamente. Não executar os alvos de instalação no ambiente base.
+O Makefile utiliza o interpretador do Conda ativo e `uv pip install --python "<caminho-absoluto-do-python-ativo>"`, em vez de `uv sync` sobre o prefixo Conda. O caminho é obtido via `sys.executable` e passado explicitamente também a `uv lock --check`, `uv export` e `uv pip check`. A opção `--no-python-downloads` impede downloads automáticos de outros interpretadores. Os exports usam `--no-header` para não gravar caminhos locais e `--quiet` para reduzir a saída no terminal; os hashes permanecem. Isso evita criar uma segunda .venv e evita a remoção automática dos pacotes Conda por uma sincronização exata. As dependências de runtime e desenvolvimento são exportadas com hashes; o projeto local é instalado em modo editável separadamente (o backend de build original continua sendo Hatchling). Dependências de build isoladas podem ser resolvidas separadamente. Não executar os alvos de instalação no ambiente base.
 
 A rota upstream `uv sync --locked --group dev` em uma .venv isolada permanece disponível, mas é uma alternativa, não uma etapa adicional da rota Conda.
 
@@ -42,7 +42,7 @@ git diff -- requirements.txt requirements-dev.txt
 git status --short
 ```
 
-Os dois exports são gerados localmente pelo uv, não transcritos à mão. Depois de revisar os arquivos, fazer commit deles na branch dev. Alterações futuras de dependências devem começar em pyproject.toml, passar por uv lock e regenerar os exports.
+Os dois exports são gerados localmente pelo uv, não transcritos à mão. Depois de revisar os arquivos, fazer commit deles na branch dev. Alterações futuras de dependências devem começar em pyproject.toml, passar por uv lock com o interpretador Conda explícito e regenerar os exports. Se uma dependência falhar no Python 3.15.2, investigar a versão ou a build específica, sem trocar o interpretador nem desabilitar a verificação de hashes.
 
 ## Validação
 
