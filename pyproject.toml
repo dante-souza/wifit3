@@ -27,14 +27,23 @@ build-backend = "hatchling.build"
 path = "src/wifit3/__init__.py"
 
 [dependency-groups]
-dev = [
-    "pillow>=12.3.0",
-    "pyinstaller>=6.21.0",
-    "pyshark>=0.6",
+check = [
     "pytest",
     "pytest-asyncio",
     "pytest-mock",
     "ruff",
+]
+build = [
+    "pillow>=12.3.0",
+    "pyinstaller>=6.21.0",
+]
+analysis = [
+    "pyshark>=0.6",
+]
+dev = [
+    { include-group = "check" },
+    { include-group = "build" },
+    { include-group = "analysis" },
     "textual-dev",
 ]
 
