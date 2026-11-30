@@ -32,7 +32,7 @@ make sync
 make check
 ```
 
-O Makefile utiliza o interpretador do Conda ativo e `uv pip install --python python`, em vez de `uv sync` sobre o prefixo Conda. Isso evita criar uma segunda .venv e evita a remoção automática dos pacotes Conda por uma sincronização exata. As dependências de runtime e desenvolvimento são exportadas com hashes; o projeto local é instalado em modo editável separadamente (o backend de build original continua sendo Hatchling). Dependências de build isoladas podem ser resolvidas separadamente. Não executar os alvos de instalação no ambiente base.
+O Makefile utiliza o interpretador do Conda ativo e `uv pip install --python "<caminho-absoluto-do-python-ativo>"`, em vez de `uv sync` sobre o prefixo Conda. O caminho é obtido via `sys.executable`, evitando que o uv selecione o alias da Microsoft Store no Windows. Isso evita criar uma segunda .venv e evita a remoção automática dos pacotes Conda por uma sincronização exata. As dependências de runtime e desenvolvimento são exportadas com hashes; o projeto local é instalado em modo editável separadamente (o backend de build original continua sendo Hatchling). Dependências de build isoladas podem ser resolvidas separadamente. Não executar os alvos de instalação no ambiente base.
 
 A rota upstream `uv sync --locked --group dev` em uma .venv isolada permanece disponível, mas é uma alternativa, não uma etapa adicional da rota Conda.
 
