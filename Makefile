@@ -1,0 +1,49 @@
+.DEFAULT_GOAL := help
+
+PYTHON ?= python
+UV ?= uv
+CONDA ?= conda
+
+.PHONY: help doctor env-create requirements sync lock-check lint test check run
+
+help:
+	@echo "make doctor       Check active wifit3 Conda environment, Python, Git and uv"
+	@echo "make env-create   Create the environment only if it does not exist"
+	@echo "make requirements  Export runtime and dev requirements from uv.lock"
+	@echo "make sync         Install locked dependencies into active Conda environment"
+	@echo "make lock-check   Validate the existing uv.lock without updating it"
+	@echo "make lint         Ruff lint only (never format upstream code)"
+	@echo "make test         Run upstream default tests (mocked USB, no chip suite)"
+	@echo "make check        Validate lock, lint and tests"
+	@echo "make run          Start the application explicitly"
+
+doctor:
+	@$(PYTHON) -c "import os,sys; p=os.environ.get('CONDA_PREFIX'); name=os.environ.get('CONDA_DEFAULT_ENV',''); norm=lambda s: os.path.normcase(os.path.realpath(s)); sys.exit('Activate the dedicated wifit3 Conda environment first') if not p or norm(p)!=norm(sys.prefix) or (name!='wifit3' and os.path.basename(os.path.normpath(p))!='wifit3') else None; sys.exit('Python >= 3.11 required') if sys.version_info < (3,11) else None; print('Python:',sys.version.split()[0]); print('Interpreter:',sys.executable); print('Conda:',p)"
+	@$(UV) --version
+	@git --version
+
+env-create:
+	$(CONDA) env create -f environment.yml
+
+lock-check:
+	$(UV) lock --check
+
+requirements: lock-check
+	$(UV) export --locked --no-default-groups --no-emit-project --format requirements.txt --output-file requirements.txt
+	$(UV) export --locked --no-default-groups --group dev --no-emit-project --format requirements.txt --output-file requirements-dev.txt
+
+sync: doctor requirements
+	$(UV) pip install --python "$(PYTHON)" --require-hashes -r requirements-dev.txt
+	$(UV) pip install --python "$(PYTHON)" --no-deps -e .
+	$(UV) pip check --python "$(PYTHON)"
+
+lint: doctor
+	$(PYTHON) -m ruff check src/
+
+test: doctor
+	$(PYTHON) -m pytest
+
+check: lock-check lint test
+
+run: doctor
+	$(PYTHON) -m wifit3
