@@ -7,6 +7,7 @@ CONDA ?= conda
 # Resolve the same interpreter used by doctor; never let uv rediscover a
 # Windows Store execution alias from the PATH. Forward slashes work on Windows.
 PYTHON_EXE = $(shell $(PYTHON) -c "import sys; print(sys.executable.replace(chr(92), '/'))")
+UV_PYTHON_ARGS = --python "$(PYTHON_EXE)" --no-python-downloads
 
 .PHONY: help doctor env-create requirements sync lock-check lint test check run
 
@@ -29,25 +30,25 @@ doctor:
 env-create:
 	$(CONDA) env create -f environment.yml
 
-lock-check:
-	$(UV) lock --check
+lock-check: doctor
+	$(UV) lock --check $(UV_PYTHON_ARGS)
 
 requirements: lock-check
-	$(UV) export --locked --no-default-groups --no-emit-project --format requirements.txt --output-file requirements.txt
-	$(UV) export --locked --no-default-groups --group dev --no-emit-project --format requirements.txt --output-file requirements-dev.txt
+	$(UV) export $(UV_PYTHON_ARGS) --locked --no-header --quiet --no-default-groups --no-emit-project --format requirements.txt --output-file requirements.txt
+	$(UV) export $(UV_PYTHON_ARGS) --locked --no-header --quiet --no-default-groups --group dev --no-emit-project --format requirements.txt --output-file requirements-dev.txt
 
 sync: doctor requirements
-	$(UV) pip install --python "$(PYTHON_EXE)" --require-hashes -r requirements-dev.txt
-	$(UV) pip install --python "$(PYTHON_EXE)" --no-deps -e .
-	$(UV) pip check --python "$(PYTHON_EXE)"
+	$(UV) pip install $(UV_PYTHON_ARGS) --require-hashes -r requirements-dev.txt
+	$(UV) pip install $(UV_PYTHON_ARGS) --no-deps -e .
+	$(UV) pip check $(UV_PYTHON_ARGS)
 
 lint: doctor
-	$(PYTHON) -m ruff check src/
+	"$(PYTHON_EXE)" -m ruff check src/
 
 test: doctor
-	$(PYTHON) -m pytest
+	"$(PYTHON_EXE)" -m pytest
 
 check: lock-check lint test
 
 run: doctor
-	$(PYTHON) -m wifit3
+	"$(PYTHON_EXE)" -m wifit3
